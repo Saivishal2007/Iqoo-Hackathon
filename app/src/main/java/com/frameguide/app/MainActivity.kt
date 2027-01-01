@@ -150,7 +150,6 @@ class MainActivity : ComponentActivity() {
                                         guidedMode = mode != Mode.NORMAL_CAMERA,
                                         modeTitle = mode.title
                                     )
-                                    ttsManager.speak(assistantMessage, force = true)
                                 },
                                 onStartVoice = ::startVoiceInput
                             )
