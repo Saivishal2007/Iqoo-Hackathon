@@ -71,6 +71,31 @@ class VoicePhotographyConversationTest {
     }
 
     @Test
+    fun frontCameraRequestSelectsFrontCamera() {
+        val reply = VoicePhotographyConversation.respond("Use front camera", guidedContext)
+
+        assertEquals(PhotographyVoiceAction.USE_FRONT_CAMERA, reply.action)
+    }
+
+    @Test
+    fun backCameraRequestSelectsBackCamera() {
+        val reply = VoicePhotographyConversation.respond("Switch to back camera", guidedContext)
+
+        assertEquals(PhotographyVoiceAction.USE_BACK_CAMERA, reply.action)
+    }
+
+    @Test
+    fun lightingQuestionUsesCurrentAnalyzerCategory() {
+        val context = guidedContext.copy(
+            issueType = "LIGHTING_FACE_DARK_BACKLIT",
+            currentInstruction = "Turn toward the light source."
+        )
+        val reply = VoicePhotographyConversation.respond("Is the lighting okay?", context)
+
+        assertTrue(reply.message.contains("The current priority is lighting"))
+    }
+
+    @Test
     fun whyQuestionUsesAnalyzerExplanation() {
         val reply = VoicePhotographyConversation.respond("Why is that important?", guidedContext)
 
