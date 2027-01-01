@@ -10,7 +10,7 @@ FrameGuide is an Android camera assistant that helps users compose better photos
 - **AI-guided portrait framing:** Analyses face presence, framing/composition, head orientation, eye state/expression, background, lighting and stability signals.
 - **Actionable guidance:** Selects a dominant issue and presents a corrective instruction rather than overwhelming the user with multiple simultaneous suggestions.
 - **Stable feedback:** Uses signal smoothing, frame confirmation and cooldown/lock timing to reduce flickering guidance.
-- **Voice interaction:** Android speech recognition can recognise supported camera/profile-photo commands; Android Text-to-Speech reads guidance aloud.
+- **Conversational voice director:** Ask follow-up questions during a camera session, such as “Am I ready?”, “What should I fix?”, “Why does that matter?”, “Give me a pose tip”, or “Take the photo”. The assistant answers using the current guidance and readiness state, and can switch cameras or capture a shot by voice.
 - **Capture readiness:** The professional-photo contract requires reliable passing evidence across its defined core portrait-quality domains before reporting the guided shot as ready.
 - **Post-capture suggestions:** The result screen provides before/after viewing and adjustable brightness, contrast, saturation, exposure and sharpness values.
 - **Normal camera mode:** Provides a camera capture flow without the AI guidance overlay.
@@ -89,7 +89,7 @@ app/src/main/java/com/frameguide/app/
 - **vision/** — Frame-level perception and image-quality analysis.
 - **engine/** — Evidence prioritisation, guidance decisions and intent recognition.
 - **domain/** — Scene state, evidence models, guidance gaps and readiness rules.
-- **audio/** — Speech recognition and text-to-speech helpers.
+- **audio/** — Speech recognition and text-to-speech helpers.\n- **VoicePhotographyConversation** — Maps spoken questions to context-aware replies and safe camera actions using the current guidance snapshot.
 
 ## Requirements
 
