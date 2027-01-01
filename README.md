@@ -9,7 +9,7 @@ FrameGuide is an Android camera assistant that helps users compose better photos
 - **Live camera preview:** CameraX powers the camera preview and photo capture.
 - **AI-guided portrait framing:** Analyses face presence, framing/composition, head orientation, eye state/expression, background, lighting and stability signals.
 - **Actionable guidance:** Selects a dominant issue and presents a corrective instruction rather than overwhelming the user with multiple simultaneous suggestions.
-- **Stable feedback:** Uses signal smoothing, frame confirmation and cooldown/lock timing to reduce flickering guidance.\n- **Voice photography conversation:** Supports push-to-talk follow-up questions, context-aware coaching and guarded voice camera actions.
+- **Stable feedback:** Uses signal smoothing, frame confirmation and cooldown/lock timing to reduce flickering guidance.
 - **Conversational voice director:** Ask follow-up questions during a camera session, such as “Am I ready?”, “What should I fix?”, “Why does that matter?”, “Give me a pose tip”, or “Take the photo”. The assistant answers using the current guidance and readiness state, and can switch cameras or capture a shot by voice.
 - **Capture readiness:** The professional-photo contract requires reliable passing evidence across its defined core portrait-quality domains before reporting the guided shot as ready.
 - **Post-capture suggestions:** The result screen provides before/after viewing and adjustable brightness, contrast, saturation, exposure and sharpness values.
@@ -63,13 +63,15 @@ app/src/main/java/com/frameguide/app/
 │   ├── GapAnalyzer.kt
 │   ├── GuidanceController.kt
 │   ├── IntentRecognizer.kt
+│   ├── VoicePhotographyConversation.kt
 │   ├── PhotographerBrain.kt
 │   └── ReadyEvaluator.kt
 ├── ui/
 │   ├── CameraScreen.kt
 │   ├── GuidanceOverlay.kt
 │   ├── HomeScreen.kt
-│   └── ResultScreen.kt
+│   ├── ResultScreen.kt
+│   └── VoiceAssistantOverlay.kt
 └── vision/
     ├── BackgroundAnalyzer.kt
     ├── ExpressionAnalyzer.kt
@@ -89,7 +91,8 @@ app/src/main/java/com/frameguide/app/
 - **vision/** — Frame-level perception and image-quality analysis.
 - **engine/** — Evidence prioritisation, guidance decisions and intent recognition.
 - **domain/** — Scene state, evidence models, guidance gaps and readiness rules.
-- **audio/** — Speech recognition and text-to-speech helpers.\n- **VoicePhotographyConversation** — Maps spoken questions to context-aware replies and safe camera actions using the current guidance snapshot.
+- **audio/** — Speech recognition and text-to-speech helpers.
+- **engine/VoicePhotographyConversation.kt** — Maps spoken questions to context-aware replies and guarded camera actions using the current guidance snapshot.
 
 ## Voice photography conversation
 
