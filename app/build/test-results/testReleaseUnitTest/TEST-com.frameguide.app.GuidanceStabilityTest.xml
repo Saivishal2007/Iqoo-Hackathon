@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.frameguide.app.GuidanceStabilityTest" tests="14" skipped="0" failures="0" errors="0" timestamp="2026-09-22T05:58:00.801Z" hostname="SAIVISHAL" time="0.031">
+  <properties/>
+  <testcase name="testNeutralExpressionPasses" classname="com.frameguide.app.GuidanceStabilityTest" time="0.009"/>
+  <testcase name="testInsufficientBackgroundDataReturnsUnknown" classname="com.frameguide.app.GuidanceStabilityTest" time="0.001"/>
+  <testcase name="testVoiceIntentRecognition" classname="com.frameguide.app.GuidanceStabilityTest" time="0.003"/>
+  <testcase name="testCalmPlainWallEvaluatesClean" classname="com.frameguide.app.GuidanceStabilityTest" time="0.005"/>
+  <testcase name="testGuidanceLocksOnceConfirmed" classname="com.frameguide.app.GuidanceStabilityTest" time="0.004"/>
+  <testcase name="testSmileIsIgnoredAndPasses" classname="com.frameguide.app.GuidanceStabilityTest" time="0.001"/>
+  <testcase name="testReadinessWeightsSumTo100Percent" classname="com.frameguide.app.GuidanceStabilityTest" time="0.0"/>
+  <testcase name="testHeadAdjacentObjectTriggersDistracted" classname="com.frameguide.app.GuidanceStabilityTest" time="0.0"/>
+  <testcase name="testIssueResolutionBypassesLockToReady" classname="com.frameguide.app.GuidanceStabilityTest" time="0.002"/>
+  <testcase name="testEyesClosedFails" classname="com.frameguide.app.GuidanceStabilityTest" time="0.001"/>
+  <testcase name="testCandidateConfirmationRequiresMultipleFrames" classname="com.frameguide.app.GuidanceStabilityTest" time="0.001"/>
+  <testcase name="testSecondPersonTriggersBusy" classname="com.frameguide.app.GuidanceStabilityTest" time="0.0"/>
+  <testcase name="testSingleFrameNoiseIsIgnored" classname="com.frameguide.app.GuidanceStabilityTest" time="0.001"/>
+  <testcase name="testShoulderAdjacentObjectTriggersDistracted" classname="com.frameguide.app.GuidanceStabilityTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

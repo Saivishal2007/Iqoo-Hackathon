@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.frameguide.app.ComprehensivePerceptionRegressionTest" tests="15" skipped="0" failures="0" errors="0" timestamp="2026-09-22T05:58:00.725Z" hostname="SAIVISHAL" time="0.071">
+  <properties/>
+  <testcase name="testArmCrossingFaceWhenConfirmed" classname="com.frameguide.app.ComprehensivePerceptionRegressionTest" time="0.03"/>
+  <testcase name="testBodyLeaningGuidance" classname="com.frameguide.app.ComprehensivePerceptionRegressionTest" time="0.025"/>
+  <testcase name="testExaggeratedExpressionGuidance" classname="com.frameguide.app.ComprehensivePerceptionRegressionTest" time="0.0"/>
+  <testcase name="testChinPitchSeparationFromCameraHeight" classname="com.frameguide.app.ComprehensivePerceptionRegressionTest" time="0.0"/>
+  <testcase name="testSecondPersonDetected" classname="com.frameguide.app.ComprehensivePerceptionRegressionTest" time="0.001"/>
+  <testcase name="testSustainedEyesClosedFails" classname="com.frameguide.app.ComprehensivePerceptionRegressionTest" time="0.0"/>
+  <testcase name="testNaturalSmileGuidancePasses" classname="com.frameguide.app.ComprehensivePerceptionRegressionTest" time="0.001"/>
+  <testcase name="testHandBesideTorsoDoesNotTriggerFaceObstruction" classname="com.frameguide.app.ComprehensivePerceptionRegressionTest" time="0.0"/>
+  <testcase name="testEyesOpenPasses" classname="com.frameguide.app.ComprehensivePerceptionRegressionTest" time="0.0"/>
+  <testcase name="testHandOnHeadWhenConfirmed" classname="com.frameguide.app.ComprehensivePerceptionRegressionTest" time="0.001"/>
+  <testcase name="testPerfectFrameAchievesReady" classname="com.frameguide.app.ComprehensivePerceptionRegressionTest" time="0.007"/>
+  <testcase name="testAcceptableBackgroundDoesNotBlockReady" classname="com.frameguide.app.ComprehensivePerceptionRegressionTest" time="0.0"/>
+  <testcase name="testNormalHandsDownDoesNotTriggerFaceObstruction" classname="com.frameguide.app.ComprehensivePerceptionRegressionTest" time="0.001"/>
+  <testcase name="testHandCoveringFaceWhenConfirmed" classname="com.frameguide.app.ComprehensivePerceptionRegressionTest" time="0.0"/>
+  <testcase name="testNoSubjectDetected" classname="com.frameguide.app.ComprehensivePerceptionRegressionTest" time="0.001"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
