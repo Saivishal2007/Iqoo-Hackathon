@@ -153,6 +153,7 @@ fun CameraScreen(
         mode,
         isReady,
         displayedReadinessPercent,
+        gap.type,
         gap.instruction,
         gap.whatISee,
         gap.whyItMatters
