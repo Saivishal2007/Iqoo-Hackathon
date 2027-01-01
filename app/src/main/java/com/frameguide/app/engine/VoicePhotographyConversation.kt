@@ -22,6 +22,10 @@ data class PhotographyConversationContext(
     val modeTitle: String = "Professional Photo",
     val readinessPercent: Int = 0,
     val readyToCapture: Boolean = false,
+    val faceDetected: Boolean = false,
+    val secondaryPersonDetected: Boolean = false,
+    val lightingGood: Boolean? = null,
+    val backgroundClean: Boolean? = null,
     val currentInstruction: String = "Position your face in the camera frame",
     val issueType: String = "",
     val whatISee: String = "",
@@ -116,6 +120,14 @@ object VoicePhotographyConversation {
             )
         }
 
+        if (containsAny(input, "can you see my face", "is my face visible", "is my face in frame", "is my face in the frame", "can you detect me")) {
+            return PhotographyConversationReply(faceVisibilityResponse(context))
+        }
+
+        if (containsAny(input, "is there another person", "is someone behind me", "anyone else in the frame", "second person", "how many people")) {
+            return PhotographyConversationReply(secondPersonResponse(context))
+        }
+
         if (containsAny(input, "am i ready", "are we ready", "is it ready", "readiness", "how ready", "photo ready", "ready to capture", "what is my score", "read my score")) {
             return PhotographyConversationReply(readinessResponse(context))
         }
@@ -183,6 +195,28 @@ object VoicePhotographyConversation {
     private fun currentInstruction(context: PhotographyConversationContext): String =
         context.currentInstruction.takeIf { it.isNotBlank() }
             ?: "Keep your face comfortably inside the frame and look toward the camera."
+
+    private fun faceVisibilityResponse(context: PhotographyConversationContext): String {
+        if (!context.inCamera || !context.guidedMode) {
+            return "Open Professional Photo mode so I can check whether your face is visible in the live preview."
+        }
+        return if (context.faceDetected) {
+            "Yes, I can detect your face in the frame. I'll keep checking the framing as you move."
+        } else {
+            "I can't detect your face clearly yet. Move into the camera frame, keep your face uncovered, and face toward the lens."
+        }
+    }
+
+    private fun secondPersonResponse(context: PhotographyConversationContext): String {
+        if (!context.inCamera || !context.guidedMode) {
+            return "Open Professional Photo mode so I can check the live scene."
+        }
+        return if (context.secondaryPersonDetected) {
+            "The scene analysis currently detects another person. For a clean individual profile photo, keep only the intended subject in the frame."
+        } else {
+            "I don't currently detect a second person in the frame."
+        }
+    }
 
     private fun readinessResponse(context: PhotographyConversationContext): String {
         if (!context.inCamera) {
@@ -261,6 +295,18 @@ object VoicePhotographyConversation {
             return "Open Professional Photo mode to get live feedback about $label."
         }
         val instruction = currentInstruction(context)
+        val measuredQuality = when (keyword) {
+            "lighting" -> context.lightingGood
+            "background" -> context.backgroundClean
+            else -> null
+        }
+        if (measuredQuality == true) {
+            return "Your $label currently looks good in the live checks. The main correction to work on is: $instruction"
+        }
+        if (measuredQuality == false) {
+            return "Your $label needs attention in the live checks. $instruction"
+        }
+
         val issue = context.issueType.uppercase(Locale.ROOT)
         val categoryIsCurrent = when (keyword) {
             "lighting" -> issue.startsWith("LIGHTING")
