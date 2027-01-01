@@ -97,14 +97,20 @@ fun CameraScreen(
         }
     }
 
+    fun selectCamera(targetFacing: Int) {
+        if (lensFacing == targetFacing) return
+        lensFacing = targetFacing
+        gapAnalyzer.reset()
+        readyEvaluator.reset()
+    }
+
     fun switchCamera() {
-        lensFacing = if (lensFacing == CameraSelector.LENS_FACING_FRONT) {
+        val targetFacing = if (lensFacing == CameraSelector.LENS_FACING_FRONT) {
             CameraSelector.LENS_FACING_BACK
         } else {
             CameraSelector.LENS_FACING_FRONT
         }
-        gapAnalyzer.reset()
-        readyEvaluator.reset()
+        selectCamera(targetFacing)
     }
 
     fun capturePhoto() {
@@ -159,6 +165,7 @@ fun CameraScreen(
                 readinessPercent = displayedReadinessPercent.coerceIn(0, 100),
                 readyToCapture = isReady,
                 currentInstruction = gap.instruction,
+                issueType = gap.type.name,
                 whatISee = gap.whatISee,
                 whyItMatters = gap.whyItMatters
             )
@@ -169,6 +176,8 @@ fun CameraScreen(
         when (pendingVoiceAction) {
             PhotographyVoiceAction.CAPTURE_PHOTO -> capturePhoto()
             PhotographyVoiceAction.SWITCH_CAMERA -> switchCamera()
+            PhotographyVoiceAction.USE_FRONT_CAMERA -> selectCamera(CameraSelector.LENS_FACING_FRONT)
+            PhotographyVoiceAction.USE_BACK_CAMERA -> selectCamera(CameraSelector.LENS_FACING_BACK)
             PhotographyVoiceAction.NONE,
             PhotographyVoiceAction.STOP_SPEAKING -> Unit
         }
