@@ -6,6 +6,8 @@ enum class PhotographyVoiceAction {
     NONE,
     CAPTURE_PHOTO,
     SWITCH_CAMERA,
+    USE_FRONT_CAMERA,
+    USE_BACK_CAMERA,
     STOP_SPEAKING
 }
 
@@ -21,6 +23,7 @@ data class PhotographyConversationContext(
     val readinessPercent: Int = 0,
     val readyToCapture: Boolean = false,
     val currentInstruction: String = "Position your face in the camera frame",
+    val issueType: String = "",
     val whatISee: String = "",
     val whyItMatters: String = ""
 )
@@ -77,7 +80,23 @@ object VoicePhotographyConversation {
             )
         }
 
-        if (containsAny(input, "switch camera", "change camera", "use front camera", "use back camera", "flip camera")) {
+        if (containsAny(input, "use front camera", "switch to front camera", "front camera please")) {
+            return if (context.inCamera) {
+                PhotographyConversationReply("Switching to the front camera.", PhotographyVoiceAction.USE_FRONT_CAMERA)
+            } else {
+                PhotographyConversationReply("Open a camera mode first, then I can choose the front camera.")
+            }
+        }
+
+        if (containsAny(input, "use back camera", "switch to back camera", "back camera please")) {
+            return if (context.inCamera) {
+                PhotographyConversationReply("Switching to the back camera.", PhotographyVoiceAction.USE_BACK_CAMERA)
+            } else {
+                PhotographyConversationReply("Open a camera mode first, then I can choose the back camera.")
+            }
+        }
+
+        if (containsAny(input, "switch camera", "change camera", "flip camera")) {
             return if (context.inCamera) {
                 PhotographyConversationReply("Switching the camera for you.", PhotographyVoiceAction.SWITCH_CAMERA)
             } else {
@@ -242,7 +261,19 @@ object VoicePhotographyConversation {
             return "Open Professional Photo mode to get live feedback about $label."
         }
         val instruction = currentInstruction(context)
-        return if (instruction.contains(keyword, ignoreCase = true) ||
+        val issue = context.issueType.uppercase(Locale.ROOT)
+        val categoryIsCurrent = when (keyword) {
+            "lighting" -> issue.startsWith("LIGHTING")
+            "background" -> issue.startsWith("BACKGROUND")
+            "distance" -> issue in setOf(
+                "CAMERA_TOO_LOW", "CAMERA_TOO_HIGH", "SUBJECT_LEFT", "SUBJECT_RIGHT",
+                "SUBJECT_TOO_HIGH", "SUBJECT_TOO_LOW", "SUBJECT_TOO_SMALL", "SUBJECT_TOO_LARGE",
+                "HEAD_CROPPED", "COMPOSITION_HEADROOM_TOO_SMALL", "COMPOSITION_HEADROOM_TOO_LARGE",
+                "SHOULDERS_MISSING", "EYE_LINE_TOO_HIGH", "EYE_LINE_TOO_LOW"
+            )
+            else -> false
+        }
+        return if (categoryIsCurrent || instruction.contains(keyword, ignoreCase = true) ||
             (keyword == "distance" && containsAny(instruction.lowercase(Locale.ROOT), "closer", "farther", "phone", "frame"))
         ) {
             "The current priority is $label. $instruction"
