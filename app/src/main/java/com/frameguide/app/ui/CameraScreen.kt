@@ -13,10 +13,7 @@ import androidx.camera.core.Preview
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -31,11 +28,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.text.font.FontWeight
@@ -46,7 +39,6 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import com.frameguide.app.audio.SpeechState
 import com.frameguide.app.audio.TtsManager
-import com.frameguide.app.domain.CaptureReadinessState
 import com.frameguide.app.domain.Gap
 import com.frameguide.app.domain.GapType
 import com.frameguide.app.domain.Mode
@@ -103,12 +95,6 @@ fun CameraScreen(
             displayedReadinessPercent =
                 if (kotlin.math.abs(smoothed - rawReadinessPercent) <= 1) rawReadinessPercent else smoothed
         }
-    }
-
-    val readinessState = captureReadiness?.state ?: when {
-        isReady -> CaptureReadinessState.READY_TO_CAPTURE
-        displayedReadinessPercent >= 75 -> CaptureReadinessState.ALMOST_READY
-        else -> CaptureReadinessState.NOT_READY
     }
 
     fun switchCamera() {
