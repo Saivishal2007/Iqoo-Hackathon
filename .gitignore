@@ -1,0 +1,15 @@
+# Android build files
+.gradle/
+build/
+**/build/
+
+# Local configuration
+local.properties
+
+# IDE files
+.idea/
+*.iml
+
+# APK files
+*.apk
+*.aab
