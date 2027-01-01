@@ -113,16 +113,18 @@ fun CameraScreen(
         selectCamera(targetFacing)
     }
 
-    fun capturePhoto(announce: Boolean = true) {
+    fun capturePhoto(
+        announce: Boolean = true,
+        requireReadiness: Boolean = false
+    ) {
         if (isCapturing) return
 
-        if (!isNormalMode && !isReady) {
-            if (announce) {
-                ttsManager.speak(
-                    "I would wait before capturing. First, " + gap.instruction,
-                    force = true
-                )
-            }
+        if (requireReadiness && !isNormalMode && !isReady) {
+            // Re-check readiness at action time in case the live frame changed after speech.
+            ttsManager.speak(
+                "The framing changed. Let's fix this first: " + gap.instruction,
+                force = true
+            )
             return
         }
 
@@ -189,7 +191,10 @@ fun CameraScreen(
 
     LaunchedEffect(pendingVoiceAction) {
         when (pendingVoiceAction) {
-            PhotographyVoiceAction.CAPTURE_PHOTO -> capturePhoto(announce = false)
+            PhotographyVoiceAction.CAPTURE_PHOTO -> capturePhoto(
+                announce = false,
+                requireReadiness = true
+            )
             PhotographyVoiceAction.SWITCH_CAMERA -> switchCamera()
             PhotographyVoiceAction.USE_FRONT_CAMERA -> selectCamera(CameraSelector.LENS_FACING_FRONT)
             PhotographyVoiceAction.USE_BACK_CAMERA -> selectCamera(CameraSelector.LENS_FACING_BACK)
