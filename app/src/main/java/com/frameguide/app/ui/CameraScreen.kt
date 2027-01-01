@@ -44,6 +44,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
+import com.frameguide.app.audio.SpeechState
 import com.frameguide.app.audio.TtsManager
 import com.frameguide.app.domain.CaptureReadinessState
 import com.frameguide.app.domain.Gap
@@ -51,6 +52,8 @@ import com.frameguide.app.domain.GapType
 import com.frameguide.app.domain.Mode
 import com.frameguide.app.domain.SceneState
 import com.frameguide.app.engine.GapAnalyzer
+import com.frameguide.app.engine.PhotographyConversationContext
+import com.frameguide.app.engine.PhotographyVoiceAction
 import com.frameguide.app.engine.ReadyEvaluator
 import com.frameguide.app.vision.FrameAnalyzer
 import java.util.concurrent.Executors
@@ -59,6 +62,13 @@ import java.util.concurrent.Executors
 fun CameraScreen(
     mode: Mode,
     ttsManager: TtsManager,
+    speechState: SpeechState,
+    lastUserMessage: String,
+    assistantMessage: String,
+    pendingVoiceAction: PhotographyVoiceAction,
+    onStartVoice: () -> Unit,
+    onVoiceActionHandled: () -> Unit,
+    onCameraContextChanged: (PhotographyConversationContext) -> Unit,
     onPhotoCaptured: (Bitmap, Boolean) -> Unit,
     onBack: () -> Unit
 ) {
@@ -77,29 +87,21 @@ fun CameraScreen(
     val executor = remember { Executors.newSingleThreadExecutor() }
     var currentAnalyzer by remember { mutableStateOf<FrameAnalyzer?>(null) }
 
-    DisposableEffect(Unit) {
-        onDispose {
-            currentAnalyzer?.close()
-            currentAnalyzer = null
-            executor.shutdown()
-        }
-    }
-
     var previewView: PreviewView? by remember { mutableStateOf(null) }
     var imageCapture: ImageCapture? by remember { mutableStateOf(null) }
 
     val isNormalMode = mode == Mode.NORMAL_CAMERA
 
-    // Existing CaptureReadiness values (UNTOUCHED LOGIC)
+    // Existing readiness contract and smoothing are retained.
     val captureReadiness = sceneState.captureReadiness ?: sceneState.photographerBrainResult.captureReadiness
     val rawReadinessPercent = captureReadiness?.scorePercent ?: if (isReady) 100 else 45
 
-    // EMA Filter for smooth displayed readiness percent
     var displayedReadinessPercent by remember { mutableIntStateOf(rawReadinessPercent) }
     LaunchedEffect(rawReadinessPercent) {
         if (!isNormalMode) {
             val smoothed = (displayedReadinessPercent * 0.7f + rawReadinessPercent * 0.3f).toInt()
-            displayedReadinessPercent = if (kotlin.math.abs(smoothed - rawReadinessPercent) <= 1) rawReadinessPercent else smoothed
+            displayedReadinessPercent =
+                if (kotlin.math.abs(smoothed - rawReadinessPercent) <= 1) rawReadinessPercent else smoothed
         }
     }
 
@@ -109,15 +111,95 @@ fun CameraScreen(
         else -> CaptureReadinessState.NOT_READY
     }
 
-    // TTS voice update when instruction changes (only in AI guided mode)
+    fun switchCamera() {
+        lensFacing = if (lensFacing == CameraSelector.LENS_FACING_FRONT) {
+            CameraSelector.LENS_FACING_BACK
+        } else {
+            CameraSelector.LENS_FACING_FRONT
+        }
+        gapAnalyzer.reset()
+        readyEvaluator.reset()
+    }
+
+    fun capturePhoto() {
+        if (isCapturing) return
+
+        if (!isNormalMode && !isReady) {
+            ttsManager.speak(
+                "I would wait before capturing. First, " + gap.instruction,
+                force = true
+            )
+            return
+        }
+
+        val activeCapture = imageCapture
+        if (activeCapture == null) {
+            ttsManager.speak("The camera is still getting ready. Please try again in a moment.", force = true)
+            return
+        }
+
+        val readyAtCapture = isReady
+        isCapturing = true
+        ttsManager.speak("Capturing your photo.", force = true)
+        takePhoto(
+            context = context,
+            imageCapture = activeCapture,
+            lensFacing = lensFacing,
+            executor = executor,
+            onSuccess = { bitmap ->
+                onPhotoCaptured(bitmap, readyAtCapture)
+            },
+            onError = {
+                isCapturing = false
+                ttsManager.speak("I couldn't capture the photo. Please try again.", force = true)
+            }
+        )
+    }
+
+    // Keep the conversation engine in sync with meaningful guidance changes, not every frame.
+    LaunchedEffect(
+        mode,
+        isReady,
+        displayedReadinessPercent,
+        gap.instruction,
+        gap.whatISee,
+        gap.whyItMatters
+    ) {
+        onCameraContextChanged(
+            PhotographyConversationContext(
+                inCamera = true,
+                guidedMode = !isNormalMode,
+                modeTitle = mode.title,
+                readinessPercent = displayedReadinessPercent.coerceIn(0, 100),
+                readyToCapture = isReady,
+                currentInstruction = gap.instruction,
+                whatISee = gap.whatISee,
+                whyItMatters = gap.whyItMatters
+            )
+        )
+    }
+
+    LaunchedEffect(pendingVoiceAction) {
+        when (pendingVoiceAction) {
+            PhotographyVoiceAction.CAPTURE_PHOTO -> capturePhoto()
+            PhotographyVoiceAction.SWITCH_CAMERA -> switchCamera()
+            PhotographyVoiceAction.NONE,
+            PhotographyVoiceAction.STOP_SPEAKING -> Unit
+        }
+        if (pendingVoiceAction != PhotographyVoiceAction.NONE) {
+            onVoiceActionHandled()
+        }
+    }
+
+    // Spoken live guidance is retained; conversational answers are spoken by MainActivity.
     LaunchedEffect(gap.instruction) {
         if (!isNormalMode) {
             ttsManager.speak(gap.instruction)
         }
     }
 
-    // CameraX lifecycle binding sequence
-    LaunchedEffect(lensFacing, previewView) {
+    // Rebind the analysis use case when switching between normal and guided camera modes.
+    LaunchedEffect(lensFacing, previewView, isNormalMode) {
         val pView = previewView ?: return@LaunchedEffect
         val cameraProviderFuture = ProcessCameraProvider.getInstance(context)
 
@@ -148,7 +230,10 @@ fun CameraScreen(
                     val (stateWithGuidance, currentGap) = gapAnalyzer.analyzeWithState(updatedState)
                     sceneState = stateWithGuidance
                     gap = currentGap
-                    isReady = readyEvaluator.evaluate(currentGap, stateWithGuidance.photographerBrainResult.isReady)
+                    isReady = readyEvaluator.evaluate(
+                        currentGap,
+                        stateWithGuidance.photographerBrainResult.isReady
+                    )
                 }
                 currentAnalyzer = analyzer
 
@@ -167,8 +252,8 @@ fun CameraScreen(
                         imageAnalyzer,
                         captureUseCase
                     )
-                } catch (e: Exception) {
-                    e.printStackTrace()
+                } catch (exception: Exception) {
+                    exception.printStackTrace()
                 }
             } else {
                 try {
@@ -178,8 +263,8 @@ fun CameraScreen(
                         preview,
                         captureUseCase
                     )
-                } catch (e: Exception) {
-                    e.printStackTrace()
+                } catch (exception: Exception) {
+                    exception.printStackTrace()
                 }
             }
         }, ContextCompat.getMainExecutor(context))
@@ -194,8 +279,6 @@ fun CameraScreen(
     }
 
     Box(modifier = Modifier.fillMaxSize().background(Color.Black)) {
-
-        // Layer 1: Dominant CameraX Preview (Edge-to-Edge Hero)
         AndroidView(
             factory = { ctx ->
                 PreviewView(ctx).apply {
@@ -206,7 +289,6 @@ fun CameraScreen(
             modifier = Modifier.fillMaxSize()
         )
 
-        // Layer 2: Guidance Overlay Canvas & Director HUD (Only in AI Guided Mode)
         if (!isNormalMode) {
             GuidanceOverlay(
                 sceneState = sceneState.copy(displayedReadinessPercent = displayedReadinessPercent),
@@ -218,7 +300,6 @@ fun CameraScreen(
             )
         }
 
-        // Layer 3: Clean Translucent Top Bar (Non-overlapping, Premium AI Director Header)
         Row(
             modifier = Modifier
                 .align(Alignment.TopCenter)
@@ -228,7 +309,6 @@ fun CameraScreen(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            // Left: Circular translucent back button
             IconButton(
                 onClick = onBack,
                 modifier = Modifier
@@ -244,7 +324,6 @@ fun CameraScreen(
                 )
             }
 
-            // Center: Header Title & Mode Indicator
             Surface(
                 shape = RoundedCornerShape(22.dp),
                 color = Color.Black.copy(alpha = 0.65f),
@@ -305,17 +384,8 @@ fun CameraScreen(
                 }
             }
 
-            // Right: Circular translucent camera switch button
             IconButton(
-                onClick = {
-                    lensFacing = if (lensFacing == CameraSelector.LENS_FACING_FRONT) {
-                        CameraSelector.LENS_FACING_BACK
-                    } else {
-                        CameraSelector.LENS_FACING_FRONT
-                    }
-                    gapAnalyzer.reset()
-                    readyEvaluator.reset()
-                },
+                onClick = ::switchCamera,
                 modifier = Modifier
                     .size(42.dp)
                     .background(Color.Black.copy(alpha = 0.50f), CircleShape)
@@ -330,7 +400,17 @@ fun CameraScreen(
             }
         }
 
-        // Layer 4: Production-Grade Circular Glass Shutter Button
+        VoiceAssistantOverlay(
+            speechState = speechState,
+            lastUserMessage = lastUserMessage,
+            assistantMessage = assistantMessage,
+            onStartVoice = onStartVoice,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(horizontal = 16.dp, vertical = 0.dp)
+                .padding(bottom = 116.dp)
+        )
+
         Box(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
@@ -355,15 +435,7 @@ fun CameraScreen(
                     .border(3.5.dp, shutterBorderColor, CircleShape)
                     .padding(5.dp)
                     .background(Color.Black.copy(alpha = 0.30f), CircleShape)
-                    .clickable {
-                        if (!isCapturing) {
-                            isCapturing = true
-                            ttsManager.speak("Capturing photo", force = true)
-                            takePhoto(context, imageCapture, lensFacing, executor) { bitmap ->
-                                onPhotoCaptured(bitmap, isReady)
-                            }
-                        }
-                    },
+                    .clickable { capturePhoto() },
                 contentAlignment = Alignment.Center
             ) {
                 Box(
@@ -388,25 +460,35 @@ fun CameraScreen(
 
 private fun takePhoto(
     context: Context,
-    imageCapture: ImageCapture?,
+    imageCapture: ImageCapture,
     lensFacing: Int,
     executor: java.util.concurrent.Executor,
-    onSuccess: (Bitmap) -> Unit
+    onSuccess: (Bitmap) -> Unit,
+    onError: (Exception) -> Unit
 ) {
-    val capture = imageCapture ?: return
-    capture.takePicture(
+    imageCapture.takePicture(
         executor,
         object : ImageCapture.OnImageCapturedCallback() {
             override fun onCaptureSuccess(imageProxy: ImageProxy) {
-                val bitmap = imageProxyToBitmap(imageProxy, lensFacing == CameraSelector.LENS_FACING_FRONT)
-                imageProxy.close()
-                ContextCompat.getMainExecutor(context).execute {
-                    onSuccess(bitmap)
+                val bitmap = try {
+                    imageProxyToBitmap(
+                        imageProxy,
+                        lensFacing == CameraSelector.LENS_FACING_FRONT
+                    )
+                } catch (exception: Exception) {
+                    ContextCompat.getMainExecutor(context).execute { onError(exception) }
+                    null
+                } finally {
+                    imageProxy.close()
+                }
+
+                if (bitmap != null) {
+                    ContextCompat.getMainExecutor(context).execute { onSuccess(bitmap) }
                 }
             }
 
             override fun onError(exception: ImageCaptureException) {
-                exception.printStackTrace()
+                ContextCompat.getMainExecutor(context).execute { onError(exception) }
             }
         }
     )
@@ -417,11 +499,12 @@ private fun imageProxyToBitmap(imageProxy: ImageProxy, isFront: Boolean): Bitmap
     val bytes = ByteArray(buffer.remaining())
     buffer.get(bytes)
     val bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+        ?: throw IllegalStateException("The camera returned an unreadable image.")
 
     val matrix = Matrix().apply {
         postRotate(imageProxy.imageInfo.rotationDegrees.toFloat())
         if (isFront) {
-            postScale(-1f, 1f) // Mirror horizontal for front camera
+            postScale(-1f, 1f)
         }
     }
     return Bitmap.createBitmap(bitmap, 0, 0, bitmap.width, bitmap.height, matrix, true)
