@@ -112,7 +112,6 @@ class MainActivity : ComponentActivity() {
                                         guidedMode = requestedMode != Mode.NORMAL_CAMERA,
                                         modeTitle = requestedMode.title
                                     )
-                                    ttsManager.speak(assistantMessage, force = true)
                                 } else {
                                     val context = conversationContext.copy(
                                         inCamera = currentScreen == AppScreen.CAMERA,
