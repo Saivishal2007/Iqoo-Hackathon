@@ -73,6 +73,9 @@ class MainActivity : ComponentActivity() {
                     var pendingCameraAction by remember { mutableStateOf(PhotographyVoiceAction.NONE) }
 
                     fun startVoiceInput() {
+                        // Prevent the assistant's own spoken guidance from being picked up
+                        // as the next user utterance.
+                        ttsManager.stop()
                         if (hasAudioPermission()) {
                             speechInputManager?.startListening()
                         } else {
