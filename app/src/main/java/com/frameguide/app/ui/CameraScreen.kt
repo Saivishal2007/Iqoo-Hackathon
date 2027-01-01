@@ -113,26 +113,32 @@ fun CameraScreen(
         selectCamera(targetFacing)
     }
 
-    fun capturePhoto() {
+    fun capturePhoto(announce: Boolean = true) {
         if (isCapturing) return
 
         if (!isNormalMode && !isReady) {
-            ttsManager.speak(
-                "I would wait before capturing. First, " + gap.instruction,
-                force = true
-            )
+            if (announce) {
+                ttsManager.speak(
+                    "I would wait before capturing. First, " + gap.instruction,
+                    force = true
+                )
+            }
             return
         }
 
         val activeCapture = imageCapture
         if (activeCapture == null) {
-            ttsManager.speak("The camera is still getting ready. Please try again in a moment.", force = true)
+            if (announce) {
+                ttsManager.speak("The camera is still getting ready. Please try again in a moment.", force = true)
+            }
             return
         }
 
         val readyAtCapture = isReady
         isCapturing = true
-        ttsManager.speak("Capturing your photo.", force = true)
+        if (announce) {
+            ttsManager.speak("Capturing your photo.", force = true)
+        }
         takePhoto(
             context = context,
             imageCapture = activeCapture,
@@ -156,7 +162,11 @@ fun CameraScreen(
         gap.type,
         gap.instruction,
         gap.whatISee,
-        gap.whyItMatters
+        gap.whyItMatters,
+        sceneState.faceDetected,
+        sceneState.hasSecondaryPerson,
+        sceneState.isLightingGood,
+        sceneState.isBackgroundClean
     ) {
         onCameraContextChanged(
             PhotographyConversationContext(
@@ -165,6 +175,10 @@ fun CameraScreen(
                 modeTitle = mode.title,
                 readinessPercent = displayedReadinessPercent.coerceIn(0, 100),
                 readyToCapture = isReady,
+                faceDetected = sceneState.faceDetected,
+                secondaryPersonDetected = sceneState.hasSecondaryPerson,
+                lightingGood = sceneState.isLightingGood,
+                backgroundClean = sceneState.isBackgroundClean,
                 currentInstruction = gap.instruction,
                 issueType = gap.type.name,
                 whatISee = gap.whatISee,
@@ -175,7 +189,7 @@ fun CameraScreen(
 
     LaunchedEffect(pendingVoiceAction) {
         when (pendingVoiceAction) {
-            PhotographyVoiceAction.CAPTURE_PHOTO -> capturePhoto()
+            PhotographyVoiceAction.CAPTURE_PHOTO -> capturePhoto(announce = false)
             PhotographyVoiceAction.SWITCH_CAMERA -> switchCamera()
             PhotographyVoiceAction.USE_FRONT_CAMERA -> selectCamera(CameraSelector.LENS_FACING_FRONT)
             PhotographyVoiceAction.USE_BACK_CAMERA -> selectCamera(CameraSelector.LENS_FACING_BACK)
