@@ -84,7 +84,7 @@ object VoicePhotographyConversation {
             )
         }
 
-        if (containsAny(input, "use front camera", "switch to front camera", "front camera please")) {
+        if (containsAny(input, "use front camera", "use the front camera", "switch to front camera", "switch to the front camera", "front camera please")) {
             return if (context.inCamera) {
                 PhotographyConversationReply("Switching to the front camera.", PhotographyVoiceAction.USE_FRONT_CAMERA)
             } else {
@@ -92,7 +92,7 @@ object VoicePhotographyConversation {
             }
         }
 
-        if (containsAny(input, "use back camera", "switch to back camera", "back camera please")) {
+        if (containsAny(input, "use back camera", "use the back camera", "switch to back camera", "switch to the back camera", "back camera please")) {
             return if (context.inCamera) {
                 PhotographyConversationReply("Switching to the back camera.", PhotographyVoiceAction.USE_BACK_CAMERA)
             } else {
