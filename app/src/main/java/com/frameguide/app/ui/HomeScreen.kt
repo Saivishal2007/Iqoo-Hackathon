@@ -340,9 +340,9 @@ fun HomeScreen(
 
                 Text(
                     text = when (speechState) {
-                        is SpeechState.Listening -> "Listening... Speak your goal"
+                        is SpeechState.Listening -> "Listening... ask a question or give a camera command"
                         is SpeechState.Processing -> "Processing speech..."
-                        is SpeechState.Success -> "Recognized! Tap mic to try again"
+                        is SpeechState.Success -> "Got it! Tap the mic for another question"
                         is SpeechState.Error -> "Tap mic to try again"
                         else -> "Tap to speak"
                     },
