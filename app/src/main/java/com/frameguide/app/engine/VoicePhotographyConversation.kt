@@ -85,7 +85,7 @@ object VoicePhotographyConversation {
             }
         }
 
-        if (containsAny(input, "take photo", "take a photo", "take picture", "take a picture", "capture photo", "capture the photo", "capture picture", "click photo", "click a photo", "snap photo")) {
+        if (containsAny(input, "take photo", "take a photo", "take the photo", "take picture", "take a picture", "take the picture", "take the shot", "capture", "capture photo", "capture the photo", "capture picture", "click photo", "click a photo", "snap photo", "shoot now")) {
             if (!context.inCamera) {
                 return PhotographyConversationReply("Let's open the camera first. Say, start a professional photo session.")
             }
@@ -101,7 +101,7 @@ object VoicePhotographyConversation {
             return PhotographyConversationReply(readinessResponse(context))
         }
 
-        if (containsAny(input, "what should i do", "what do i do", "what next", "next step", "what should i fix", "what to fix", "how do i improve", "how can i improve", "help me improve", "guide me", "give me guidance", "what is wrong", "what's wrong")) {
+        if (containsAny(input, "what should i do", "what do i do", "what next", "next step", "what should i fix", "what to fix", "how do i improve", "how can i improve", "help me improve", "guide me", "give me guidance", "what is wrong", "what s wrong")) {
             return PhotographyConversationReply(nextStepResponse(context))
         }
 
