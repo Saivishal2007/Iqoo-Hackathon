@@ -96,6 +96,43 @@ class VoicePhotographyConversationTest {
     }
 
     @Test
+    fun faceVisibilityQuestionUsesLiveFaceDetection() {
+        val notDetected = VoicePhotographyConversation.respond("Can you see my face?", guidedContext)
+        assertTrue(notDetected.message.contains("can't detect"))
+
+        val detected = VoicePhotographyConversation.respond(
+            "Can you see my face?",
+            guidedContext.copy(faceDetected = true)
+        )
+        assertTrue(detected.message.contains("Yes, I can detect your face"))
+    }
+
+    @Test
+    fun secondPersonQuestionUsesLiveSceneSignal() {
+        val reply = VoicePhotographyConversation.respond(
+            "Is there another person?",
+            guidedContext.copy(secondaryPersonDetected = true)
+        )
+
+        assertTrue(reply.message.contains("another person"))
+    }
+
+    @Test
+    fun measuredLightingAndBackgroundAreReportedDirectly() {
+        val lighting = VoicePhotographyConversation.respond(
+            "Is the lighting okay?",
+            guidedContext.copy(lightingGood = true)
+        )
+        val background = VoicePhotographyConversation.respond(
+            "How is my background?",
+            guidedContext.copy(backgroundClean = false)
+        )
+
+        assertTrue(lighting.message.contains("currently looks good"))
+        assertTrue(background.message.contains("needs attention"))
+    }
+
+    @Test
     fun whyQuestionUsesAnalyzerExplanation() {
         val reply = VoicePhotographyConversation.respond("Why is that important?", guidedContext)
 
