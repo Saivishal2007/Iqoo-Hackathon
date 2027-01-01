@@ -85,7 +85,7 @@ object VoicePhotographyConversation {
             }
         }
 
-        if (containsAny(input, "take photo", "take a photo", "take the photo", "take picture", "take a picture", "take the picture", "take the shot", "capture", "capture photo", "capture the photo", "capture picture", "click photo", "click a photo", "snap photo", "shoot now")) {
+        if (input == "capture" || containsAny(input, "take photo", "take a photo", "take the photo", "take picture", "take a picture", "take the picture", "take the shot", "capture photo", "capture the photo", "capture picture", "click photo", "click a photo", "snap photo", "shoot now")) {
             if (!context.inCamera) {
                 return PhotographyConversationReply("Let's open the camera first. Say, start a professional photo session.")
             }
@@ -154,8 +154,12 @@ object VoicePhotographyConversation {
             .replace(Regex("\\s+"), " ")
             .trim()
 
-    private fun containsAny(input: String, vararg phrases: String): Boolean =
-        phrases.any { phrase -> input.contains(phrase) }
+    private fun containsAny(input: String, vararg phrases: String): Boolean {
+        val words = input.split(' ')
+        return phrases.any { phrase ->
+            if (phrase.contains(' ')) input.contains(phrase) else words.contains(phrase)
+        }
+    }
 
     private fun currentInstruction(context: PhotographyConversationContext): String =
         context.currentInstruction.takeIf { it.isNotBlank() }
