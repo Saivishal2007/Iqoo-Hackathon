@@ -56,7 +56,7 @@ class TtsManager(context: Context) : TextToSpeech.OnInitListener {
 
         lastSpokenText = safeText
         lastSpokenTimeMs = now
-        tts?.speak(safeText, TextToSpeech.QUEUE_FLUSH, null, "FrameGuide_\${now}")
+        tts?.speak(safeText, TextToSpeech.QUEUE_FLUSH, null, "FrameGuide_" + now)
     }
 
     fun setSpeechRate(rate: Float) {
