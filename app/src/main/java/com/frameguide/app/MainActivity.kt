@@ -19,6 +19,9 @@ import com.frameguide.app.audio.SpeechState
 import com.frameguide.app.audio.TtsManager
 import com.frameguide.app.domain.Mode
 import com.frameguide.app.engine.IntentRecognizer
+import com.frameguide.app.engine.PhotographyConversationContext
+import com.frameguide.app.engine.PhotographyVoiceAction
+import com.frameguide.app.engine.VoicePhotographyConversation
 import com.frameguide.app.ui.CameraScreen
 import com.frameguide.app.ui.HomeScreen
 import com.frameguide.app.ui.ResultScreen
@@ -37,13 +40,14 @@ class MainActivity : ComponentActivity() {
     private val permissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
     ) { permissions ->
-        val cameraGranted = permissions[Manifest.permission.CAMERA] ?: false
-        val audioGranted = permissions[Manifest.permission.RECORD_AUDIO] ?: false
-        if (!cameraGranted) {
+        if (permissions[Manifest.permission.CAMERA] == false) {
             Toast.makeText(this, "Camera permission is required for FrameGuide", Toast.LENGTH_LONG).show()
         }
-        if (audioGranted) {
+
+        if (permissions[Manifest.permission.RECORD_AUDIO] == true) {
             speechInputManager?.startListening()
+        } else if (permissions.containsKey(Manifest.permission.RECORD_AUDIO)) {
+            Toast.makeText(this, "Allow microphone access to use voice conversations", Toast.LENGTH_LONG).show()
         }
     }
 
@@ -51,7 +55,6 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
 
         ttsManager = TtsManager(this)
-
         checkPermissions()
 
         setContent {
@@ -62,8 +65,21 @@ class MainActivity : ComponentActivity() {
                     var capturedBitmap by remember { mutableStateOf<Bitmap?>(null) }
                     var isCapturedPhotoReady by remember { mutableStateOf(true) }
                     var speechState by remember { mutableStateOf<SpeechState>(SpeechState.Idle) }
+                    var assistantMessage by remember {
+                        mutableStateOf("Ask me about framing, pose, lighting, or when your photo is ready.")
+                    }
+                    var lastUserMessage by remember { mutableStateOf("") }
+                    var conversationContext by remember { mutableStateOf(PhotographyConversationContext()) }
+                    var pendingCameraAction by remember { mutableStateOf(PhotographyVoiceAction.NONE) }
 
-                    // Setup Speech Input Manager
+                    fun startVoiceInput() {
+                        if (hasAudioPermission()) {
+                            speechInputManager?.startListening()
+                        } else {
+                            permissionLauncher.launch(arrayOf(Manifest.permission.RECORD_AUDIO))
+                        }
+                    }
+
                     LaunchedEffect(Unit) {
                         speechInputManager = SpeechInputManager(
                             context = this@MainActivity,
@@ -71,19 +87,45 @@ class MainActivity : ComponentActivity() {
                                 speechState = state
                             },
                             onSpeechResult = { spokenText ->
-                                val mode = IntentRecognizer.recognizeIntent(spokenText)
-                                if (mode != null) {
-                                    currentMode = mode
-                                    if (mode == Mode.NORMAL_CAMERA) {
-                                        ttsManager.speak("Normal camera ready.")
-                                    } else {
-                                        ttsManager.speak("Goal set: ${mode.title}. Let's get the framing right.")
-                                    }
-                                    currentScreen = AppScreen.CAMERA
+                                lastUserMessage = spokenText
+
+                                // On the home screen, mode selection is a navigation intent.
+                                val requestedMode = if (currentScreen == AppScreen.HOME) {
+                                    IntentRecognizer.recognizeIntent(spokenText)
                                 } else {
-                                    val errorMsg = "I didn't recognize a photo task."
-                                    speechState = SpeechState.Error(errorMsg)
-                                    ttsManager.speak(errorMsg)
+                                    null
+                                }
+
+                                if (requestedMode != null) {
+                                    currentMode = requestedMode
+                                    currentScreen = AppScreen.CAMERA
+                                    assistantMessage = if (requestedMode == Mode.NORMAL_CAMERA) {
+                                        "Normal Camera is open. Ask me for help, or say take a photo."
+                                    } else {
+                                        "Your professional photo session is open. Ask me what to fix or how ready the photo is."
+                                    }
+                                    conversationContext = PhotographyConversationContext(
+                                        inCamera = true,
+                                        guidedMode = requestedMode != Mode.NORMAL_CAMERA,
+                                        modeTitle = requestedMode.title
+                                    )
+                                    ttsManager.speak(assistantMessage, force = true)
+                                } else {
+                                    val context = conversationContext.copy(
+                                        inCamera = currentScreen == AppScreen.CAMERA,
+                                        guidedMode = currentScreen == AppScreen.CAMERA &&
+                                            currentMode != Mode.NORMAL_CAMERA,
+                                        modeTitle = currentMode.title
+                                    )
+                                    val reply = VoicePhotographyConversation.respond(spokenText, context)
+                                    assistantMessage = reply.message
+                                    pendingCameraAction = reply.action
+
+                                    if (reply.action == PhotographyVoiceAction.STOP_SPEAKING) {
+                                        ttsManager.stop()
+                                    } else {
+                                        ttsManager.speak(reply.message, force = true)
+                                    }
                                 }
                             }
                         )
@@ -95,22 +137,20 @@ class MainActivity : ComponentActivity() {
                                 speechState = speechState,
                                 onSelectMode = { mode ->
                                     currentMode = mode
-                                    if (mode == Mode.NORMAL_CAMERA) {
-                                        ttsManager.speak("Normal camera ready.")
-                                    } else {
-                                        ttsManager.speak("Goal set: ${mode.title}. Let's get the framing right.")
-                                    }
                                     currentScreen = AppScreen.CAMERA
-                                },
-                                onStartVoice = {
-                                    if (hasAudioPermission()) {
-                                        speechInputManager?.startListening()
+                                    assistantMessage = if (mode == Mode.NORMAL_CAMERA) {
+                                        "Normal Camera is open. Ask me for help, or say take a photo."
                                     } else {
-                                        permissionLauncher.launch(
-                                            arrayOf(Manifest.permission.CAMERA, Manifest.permission.RECORD_AUDIO)
-                                        )
+                                        "Your professional photo session is open. Ask me what to fix or how ready the photo is."
                                     }
-                                }
+                                    conversationContext = PhotographyConversationContext(
+                                        inCamera = true,
+                                        guidedMode = mode != Mode.NORMAL_CAMERA,
+                                        modeTitle = mode.title
+                                    )
+                                    ttsManager.speak(assistantMessage, force = true)
+                                },
+                                onStartVoice = ::startVoiceInput
                             )
                         }
 
@@ -118,13 +158,27 @@ class MainActivity : ComponentActivity() {
                             CameraScreen(
                                 mode = currentMode,
                                 ttsManager = ttsManager,
+                                speechState = speechState,
+                                lastUserMessage = lastUserMessage,
+                                assistantMessage = assistantMessage,
+                                pendingVoiceAction = pendingCameraAction,
+                                onStartVoice = ::startVoiceInput,
+                                onVoiceActionHandled = {
+                                    pendingCameraAction = PhotographyVoiceAction.NONE
+                                },
+                                onCameraContextChanged = { cameraContext ->
+                                    conversationContext = cameraContext
+                                },
                                 onPhotoCaptured = { bitmap, ready ->
                                     capturedBitmap = bitmap
                                     isCapturedPhotoReady = ready
                                     currentScreen = AppScreen.RESULT
+                                    pendingCameraAction = PhotographyVoiceAction.NONE
                                 },
                                 onBack = {
                                     speechState = SpeechState.Idle
+                                    pendingCameraAction = PhotographyVoiceAction.NONE
+                                    conversationContext = PhotographyConversationContext()
                                     currentScreen = AppScreen.HOME
                                 }
                             )
@@ -137,9 +191,12 @@ class MainActivity : ComponentActivity() {
                                 isReady = isCapturedPhotoReady,
                                 onRetake = {
                                     currentScreen = AppScreen.CAMERA
+                                    assistantMessage = "Let's take another one. Ask me what to adjust."
                                 },
                                 onDone = {
                                     speechState = SpeechState.Idle
+                                    pendingCameraAction = PhotographyVoiceAction.NONE
+                                    conversationContext = PhotographyConversationContext()
                                     currentScreen = AppScreen.HOME
                                 }
                             )
@@ -151,25 +208,19 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun checkPermissions() {
-        val permissions = mutableListOf<String>()
+        // Ask for camera access when the app opens. Microphone access is requested only
+        // when the user explicitly taps the voice assistant.
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
-            permissions.add(Manifest.permission.CAMERA)
-        }
-        if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
-            permissions.add(Manifest.permission.RECORD_AUDIO)
-        }
-        if (permissions.isNotEmpty()) {
-            permissionLauncher.launch(permissions.toTypedArray())
+            permissionLauncher.launch(arrayOf(Manifest.permission.CAMERA))
         }
     }
 
-    private fun hasAudioPermission(): Boolean {
-        return ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
-    }
+    private fun hasAudioPermission(): Boolean =
+        ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
 
     override fun onDestroy() {
-        super.onDestroy()
-        ttsManager.shutdown()
         speechInputManager?.destroy()
+        ttsManager.shutdown()
+        super.onDestroy()
     }
 }
