@@ -282,7 +282,7 @@ fun HomeScreen(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text(
-                    text = "Try saying",
+                    text = "Try asking FrameGuide",
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Medium,
                     color = Color(0xFF64748B)
@@ -291,7 +291,7 @@ fun HomeScreen(
                 Spacer(modifier = Modifier.height(4.dp))
 
                 Text(
-                    text = "\"Take a professional photo\"",
+                    text = "\"Start a professional photo session\"  ·  \"Open normal camera\"",
                     fontSize = 13.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = Color(0xFF38BDF8)
@@ -340,9 +340,9 @@ fun HomeScreen(
 
                 Text(
                     text = when (speechState) {
-                        is SpeechState.Listening -> "Listening... Speak your goal"
+                        is SpeechState.Listening -> "Listening... ask a question or give a camera command"
                         is SpeechState.Processing -> "Processing speech..."
-                        is SpeechState.Success -> "Recognized! Tap mic to try again"
+                        is SpeechState.Success -> "Got it! Tap the mic for another question"
                         is SpeechState.Error -> "Tap mic to try again"
                         else -> "Tap to speak"
                     },

@@ -10,7 +10,7 @@ FrameGuide is an Android camera assistant that helps users compose better photos
 - **AI-guided portrait framing:** Analyses face presence, framing/composition, head orientation, eye state/expression, background, lighting and stability signals.
 - **Actionable guidance:** Selects a dominant issue and presents a corrective instruction rather than overwhelming the user with multiple simultaneous suggestions.
 - **Stable feedback:** Uses signal smoothing, frame confirmation and cooldown/lock timing to reduce flickering guidance.
-- **Voice interaction:** Android speech recognition can recognise supported camera/profile-photo commands; Android Text-to-Speech reads guidance aloud.
+- **Conversational voice director:** Ask follow-up questions during a camera session, such as “Am I ready?”, “What should I fix?”, “Why does that matter?”, “Give me a pose tip”, or “Take the photo”. The assistant answers using the current guidance and readiness state, and can switch cameras or capture a shot by voice.
 - **Capture readiness:** The professional-photo contract requires reliable passing evidence across its defined core portrait-quality domains before reporting the guided shot as ready.
 - **Post-capture suggestions:** The result screen provides before/after viewing and adjustable brightness, contrast, saturation, exposure and sharpness values.
 - **Normal camera mode:** Provides a camera capture flow without the AI guidance overlay.
@@ -63,13 +63,15 @@ app/src/main/java/com/frameguide/app/
 │   ├── GapAnalyzer.kt
 │   ├── GuidanceController.kt
 │   ├── IntentRecognizer.kt
+│   ├── VoicePhotographyConversation.kt
 │   ├── PhotographerBrain.kt
 │   └── ReadyEvaluator.kt
 ├── ui/
 │   ├── CameraScreen.kt
 │   ├── GuidanceOverlay.kt
 │   ├── HomeScreen.kt
-│   └── ResultScreen.kt
+│   ├── ResultScreen.kt
+│   └── VoiceAssistantOverlay.kt
 └── vision/
     ├── BackgroundAnalyzer.kt
     ├── ExpressionAnalyzer.kt
@@ -90,6 +92,26 @@ app/src/main/java/com/frameguide/app/
 - **engine/** — Evidence prioritisation, guidance decisions and intent recognition.
 - **domain/** — Scene state, evidence models, guidance gaps and readiness rules.
 - **audio/** — Speech recognition and text-to-speech helpers.
+- **engine/VoicePhotographyConversation.kt** — Maps spoken questions to context-aware replies and guarded camera actions using the current guidance snapshot.
+
+## Voice photography conversation
+
+The camera screen includes a push-to-talk voice assistant. Tap the microphone for each turn; it is not an always-listening wake-word service.
+
+Examples you can ask while the camera is open:
+
+- “Am I ready?” — reports the current guided-photo readiness and the highest-priority correction.
+- “What should I fix?” or “What next?” — repeats the current actionable guidance.
+- “Why does that matter?” — explains the current issue when the vision pipeline provides an explanation.
+- “How do I look?” or “Give me a pose tip” — responds using the live guided state, or gives general pose advice when specific pose evidence is unavailable.
+- “Is the lighting okay?” or “How is my background?” — tells you whether that category is the current priority.
+- “Switch camera” — changes between the front and back cameras. You can also say “use front camera” or “use back camera” for a specific lens.
+- “Take the photo” — captures in Normal Camera mode; in Professional Photo mode it only captures after the existing readiness evaluator reports ready.
+- “Repeat that”, “Help”, and “Stop talking” are also supported.
+
+The conversation engine is a lightweight, deterministic on-device dialogue layer, not a generative cloud chatbot. Android SpeechRecognizer converts speech to text and Android TextToSpeech speaks the reply. Recognition availability and whether speech processing uses network services depend on the device's configured Android speech provider. The app's conversation layer receives only the recognised text and derived camera guidance/readiness values; it does not send camera frames or captured photos to an AI chat service.
+
+Microphone permission is requested when the user taps the microphone, rather than at app launch. Unit tests cover the conversation replies and guarded camera actions.
 
 ## Requirements
 
@@ -137,7 +159,7 @@ Run the tests from Android Studio using the Gradle test task for the app module.
 ## Current limitations and notes
 
 - The repository does not currently include a README-linked demo video or screenshots.
-- The current voice intent recogniser explicitly handles normal-camera and professional-photo phrases.
+- The voice conversation is rule-based and works without a separate AI API key. More open-ended discussion, language-model-generated advice, and specialised Food Photo/Product Sale coaching are not implemented yet.
 - The professional readiness contract is designed around portrait/headshot criteria. Food and product modes are declared in the mode model, but their own specialised readiness contracts are not documented in the current implementation.
 - Camera and speech-recognition behaviour should be verified on the target device; this repository snapshot has not been device-tested as part of this README update.
 - No licence file is currently included. Add a LICENSE file before presenting the project as open source with reuse permissions.
