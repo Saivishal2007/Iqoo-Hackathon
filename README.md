@@ -105,7 +105,7 @@ Examples you can ask while the camera is open:
 - “Why does that matter?” — explains the current issue when the vision pipeline provides an explanation.
 - “How do I look?” or “Give me a pose tip” — responds using the live guided state, or gives general pose advice when specific pose evidence is unavailable.
 - “Is the lighting okay?” or “How is my background?” — tells you whether that category is the current priority.
-- “Switch camera” — changes between the front and back cameras.
+- “Switch camera” — changes between the front and back cameras. You can also say “use front camera” or “use back camera” for a specific lens.
 - “Take the photo” — captures in Normal Camera mode; in Professional Photo mode it only captures after the existing readiness evaluator reports ready.
 - “Repeat that”, “Help”, and “Stop talking” are also supported.
 
